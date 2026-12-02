@@ -37,6 +37,7 @@ await runBars({
       if (!h || h.length < Math.max(TREND, LOOKBACK + 1) || !fresh.has(symbol)) continue;
       const close = h[h.length - 1];
       const previous = h[h.length - 1 - LOOKBACK];
+      if (close <= 0n || previous <= 0n) continue;
       const sum = h.slice(-TREND).reduce((a, b) => a + b, 0n);
       signals.set(symbol, { momentum: (close - previous) * 10000n / previous, close, sum });
     }
@@ -69,6 +70,7 @@ await runBars({
         const held = state.value(symbol, state.positions.get(symbol)?.qty ?? 0n);
         const room = state.equity * WEIGHT_BPS / 10000n - held;
         const tranche = state.equity * WEIGHT_BPS / (10000n * BigInt(TRANCHES));
+        if (room <= 0n || cash <= 0n) continue;
         const amount = [tranche, room, state.weightRoom(symbol), cash].reduce((a, b) => a < b ? a : b);
         if (amount < BigInt(state.hello.fees.min_notional_quote_units)) continue;
         orders.push({ side: 'buy', symbol, notional_quote_units: amount, max_slippage_bps: 100 });
